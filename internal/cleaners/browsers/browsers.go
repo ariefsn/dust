@@ -3,6 +3,7 @@ package browsers
 import (
 	"context"
 	"path/filepath"
+	"strings"
 
 	"github.com/ariefsn/dust/internal/cleaner"
 )
@@ -35,20 +36,39 @@ func (c chromiumSubitem) Name() string     { return c.name }
 func (c chromiumSubitem) Category() string { return "Browsers" }
 
 func (c chromiumSubitem) Available(ctx context.Context) bool {
-	return cleaner.IsDir(c.profileRoot())
+	for _, root := range c.roots() {
+		if cleaner.IsDir(root) {
+			return true
+		}
+	}
+	return false
+}
+
+// roots returns the profile root plus its twin in the OS cache dir. Chromium
+// keeps the HTTP and code caches in the latter: ~/Library/Caches/<browser> on
+// macOS, ~/.cache/<browser> on Linux.
+func (c chromiumSubitem) roots() []string {
+	root := c.profileRoot()
+	out := []string{root}
+	bases := [][2]string{
+		{cleaner.Expand("~/Library/Application Support"), cleaner.Expand("~/Library/Caches")},
+		{cleaner.Expand("~/.config"), cleaner.XDGCacheHome()},
+	}
+	for _, b := range bases {
+		if rel, ok := strings.CutPrefix(root, b[0]+string(filepath.Separator)); ok {
+			out = append(out, filepath.Join(b[1], rel))
+		}
+	}
+	return out
 }
 
 func (c chromiumSubitem) targets() []string {
-	root := c.profileRoot()
-	if !cleaner.IsDir(root) {
-		return nil
-	}
 	// Chromium profiles: Default, Profile 1, Profile 2, Guest Profile, ...
-	patterns := []string{
-		filepath.Join(root, "Default", c.subPath),
-		filepath.Join(root, "Profile *", c.subPath),
-		filepath.Join(root, "Guest Profile", c.subPath),
-		filepath.Join(root, "System Profile", c.subPath),
+	var patterns []string
+	for _, root := range c.roots() {
+		for _, profile := range []string{"Default", "Profile *", "Guest Profile", "System Profile"} {
+			patterns = append(patterns, filepath.Join(root, profile, c.subPath))
+		}
 	}
 	var out []string
 	for _, p := range patterns {
@@ -74,7 +94,17 @@ func (c chromiumSubitem) Scan(ctx context.Context) (cleaner.Result, error) {
 		total += b
 		items += n
 	}
-	path := c.profileRoot()
+	// Totals are deduped by Path, so it has to differ per cache type. Point at
+	// the root where the data actually is.
+	root := c.profileRoot()
+	if len(targets) > 0 {
+		for _, r := range c.roots() {
+			if strings.HasPrefix(targets[0], r+string(filepath.Separator)) {
+				root = r
+			}
+		}
+	}
+	path := filepath.Join(root, "*", c.subPath)
 	return cleaner.Result{Bytes: total, Items: items, Path: path}, nil
 }
 
@@ -84,7 +114,7 @@ func (c chromiumSubitem) Clean(ctx context.Context, opts cleaner.Options) (clean
 		return before, nil
 	}
 	for _, t := range c.targets() {
-		if err := cleaner.SafeRemoveAll(t, []string{cleaner.Home(), c.profileRoot()}); err != nil {
+		if err := cleaner.SafeRemoveAll(t, append(c.roots(), cleaner.Home())); err != nil {
 			return cleaner.Result{}, err
 		}
 	}

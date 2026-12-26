@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-26
+
+### Added
+
+- **Claude category**: temp files of Claude Code sessions, one item per
+  session, to pick by hand in the TUI. Sessions in use by a running process
+  are refused, chat transcripts are never touched, and `--all` skips the
+  category.
+- **App updates category** (macOS): update installers left behind by apps in
+  `~/Library/Caches`.
+- Cleaners for goimports, gopls, Bun's transpiler cache, pnpm metadata,
+  node-gyp, TypeScript type downloads, and Playwright for Go.
+- First automated tests.
+
+### Fixed
+
+- **Chromium-based browsers reported 0 B for HTTP and code caches.** dust only
+  looked in the profile dir, but these browsers keep both caches in
+  `~/Library/Caches` (macOS) or `~/.cache` (Linux). Both places are now
+  scanned and cleaned.
+- Totals counted only one cache type per Chromium browser, because all types
+  reported the same path.
+
 ## [0.1.1] - 2026-05-05
 
 ### Fixed
@@ -105,5 +128,6 @@ Initial public release.
 - Time Machine snapshot scan reports count, not bytes — APFS snapshots are
   sparse and don't have a single "size" we can cheaply compute.
 
+[0.2.0]: https://github.com/ariefsn/dust/releases/tag/v0.2.0
 [0.1.1]: https://github.com/ariefsn/dust/releases/tag/v0.1.1
 [0.1.0]: https://github.com/ariefsn/dust/releases/tag/v0.1.0

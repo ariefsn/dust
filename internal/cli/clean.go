@@ -80,7 +80,7 @@ with uncommitted git changes are skipped unless you pass --include-dirty.`,
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&all, "all", false, "select every available cleaner")
+	cmd.Flags().BoolVar(&all, "all", false, "select every available cleaner, except Claude sessions (use --category=claude or --item)")
 	cmd.Flags().StringSliceVar(&categories, "category", nil, "select cleaners by category (comma-separated, repeatable)")
 	cmd.Flags().StringSliceVar(&items, "item", nil, "select cleaners by ID (comma-separated, repeatable)")
 	cmd.Flags().BoolVarP(&dryRun, "dry-run", "n", false, "show what would be deleted without touching anything")
@@ -203,10 +203,6 @@ func selectCleaners(all bool, categories, items []string) ([]cleaner.Cleaner, er
 	cleaners.RegisterAll(reg)
 	universe := reg.All()
 
-	if all {
-		return universe, nil
-	}
-
 	catSet := lowerSet(categories)
 	itemSet := lowerSet(items)
 	unmatchedItems := make(map[string]bool, len(itemSet))
@@ -216,6 +212,11 @@ func selectCleaners(all bool, categories, items []string) ([]cleaner.Cleaner, er
 
 	var out []cleaner.Cleaner
 	for _, c := range universe {
+		if all && !cleaner.IsManualOnly(c) {
+			out = append(out, c)
+			delete(unmatchedItems, strings.ToLower(c.ID()))
+			continue
+		}
 		if catSet[strings.ToLower(c.Category())] {
 			out = append(out, c)
 			continue

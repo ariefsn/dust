@@ -21,3 +21,15 @@ type Cleaner interface {
 	Scan(ctx context.Context) (Result, error)
 	Clean(ctx context.Context, opts Options) (Result, error)
 }
+
+// ManualOnly is an optional interface for cleaners that must be selected
+// explicitly (by category, by ID, or in the TUI) and are skipped by --all.
+type ManualOnly interface {
+	ManualOnly() bool
+}
+
+// IsManualOnly reports whether c opted out of bulk selection.
+func IsManualOnly(c Cleaner) bool {
+	m, ok := c.(ManualOnly)
+	return ok && m.ManualOnly()
+}

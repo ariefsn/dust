@@ -6,7 +6,7 @@ A cross-platform CLI for finding and cleaning the gigabytes of dev-tool, browser
 
 ## Highlights
 
-- **99 cleaners across 19 categories.** Docker, JS package managers (yarn / npm / pnpm / bun / Deno), Gradle, Maven, pip, Conda, Go, Rust, Xcode, Android Studio + AVDs + SDK, Cypress / Playwright / Puppeteer, Homebrew, Trash, Time Machine local snapshots, iOS device backups + CocoaPods + Carthage, every major browser, JetBrains IDEs, Electron editors (VS Code / Cursor / Windsurf / VSCodium), Slack / Discord / Spotify, Linux thumbnails, macOS Quick Look, Composer, NuGet, Flutter pub-cache.
+- **100+ cleaners across 21 categories.** Docker, JS package managers (yarn / npm / pnpm / bun / Deno), Gradle, Maven, pip, Conda, Go, Rust, Xcode, Android Studio + AVDs + SDK, Cypress / Playwright / Puppeteer, Homebrew, Trash, Time Machine local snapshots, iOS device backups + CocoaPods + Carthage, every major browser, JetBrains IDEs, Electron editors (VS Code / Cursor / Windsurf / VSCodium), Slack / Discord / Spotify, Linux thumbnails, macOS Quick Look, Composer, NuGet, Flutter pub-cache, goimports / gopls, downloaded app updates, Claude Code session temp files.
 - **Project scanner.** Walks `~/Projects`, `~/Work`, `~/Code`, etc., detects 11 project kinds (Node / Flutter / Rust / Maven / Gradle / .NET / iOS / Go / Python / PHP / Ruby), reports per-project size, surfaces stale projects, and (optionally) runs the canonical clean tool (`flutter clean`, `cargo clean`, …) instead of blunt `rm -r`.
 - **Two-pane TUI** powered by [bubbletea](https://github.com/charmbracelet/bubbletea) with live elapsed-time timer, verbose-log toggle, and a hard `y/N` confirmation gate before anything is deleted.
 - **Safe by default.** `--dry-run` walks paths and reports sizes without touching anything. Path-prefix safety check refuses to delete `/`, `$HOME`, or anything outside its known cache roots. `--projects` skips dirty git trees unless you opt in.
@@ -275,14 +275,14 @@ project_scanner:
 | Category | Cleaners |
 |---|---|
 | **Containers** | Docker (`docker system prune`) |
-| **JS** | yarn, npm, pnpm (safe `store prune` + opt-in full wipe), bun |
+| **JS** | yarn, npm, pnpm (safe `store prune` + opt-in full wipe, metadata cache), bun (install + transpiler cache), node-gyp headers, TypeScript automatic type downloads |
 | **JVM** | Gradle caches, Maven local repository |
 | **Python** | pip cache |
-| **Go** | module cache (`go clean -modcache`), build cache (`go clean -cache`) |
+| **Go** | module cache (`go clean -modcache`), build cache (`go clean -cache`), goimports, gopls |
 | **Rust** | Cargo registry cache, git db |
 | **Xcode** *(macOS only)* | DerivedData, Archives (confirm-twice), iOS/watchOS/tvOS DeviceSupport, iOS Device Logs, Products, IB Support, Xcode app cache, CoreSimulator caches, `xcrun simctl delete unavailable` |
 | **Android** | Android Studio caches & logs, AVD snapshots, `~/.android/cache` |
-| **E2E** | Cypress, Playwright, Puppeteer (smart-prune via tool + path-delete fallback) |
+| **E2E** | Cypress, Playwright, Playwright for Go, Puppeteer (smart-prune via tool + path-delete fallback) |
 | **Homebrew** | `brew cleanup -s` |
 
 ### Browsers (HTTP cache, GPU cache, Code cache, Service Workers, IndexedDB)
@@ -298,6 +298,18 @@ JetBrains IDEs (auto-detects every installed product/version), VS Code, VS Code 
 ### Desktop apps
 
 Slack, Discord, Spotify *(macOS only)*.
+
+### App updates *(macOS only)*
+
+Update installers that apps downloaded and left in `~/Library/Caches` (Sparkle and electron-updater), one item per app. The rest of the app's cache is not touched.
+
+### Claude
+
+Temp files of Claude Code sessions (`/private/tmp/claude-<uid>` on macOS, `/tmp/claude-<uid>` on Linux, or under `$CLAUDE_CODE_TMPDIR`), one item per session with its last activity, so you can pick them by hand.
+
+- Chat transcripts in `~/.claude/projects` are **never** touched.
+- Sessions used by a running process are marked `in use`, hidden by default, and refused by clean. An open but idle session may not be detected, so check the last activity.
+- `dust clean --all` skips this category. Use the TUI, `--category=claude`, or `--item=claude/session/<id>`.
 
 ### System
 

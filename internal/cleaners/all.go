@@ -98,4 +98,17 @@ func RegisterAll(r *cleaner.Registry) {
 	for _, c := range desktop_apps.All() {
 		r.Register(c)
 	}
+
+	// Dev-tool dirs in the user cache root, and leftover app installers
+	for _, c := range UserCacheCleaners() {
+		r.Register(c)
+	}
+	for _, c := range AppUpdates() {
+		r.Register(c)
+	}
+
+	// Claude Code session temp dirs (manual selection only)
+	for _, c := range ClaudeSessions() {
+		r.Register(c)
+	}
 }
